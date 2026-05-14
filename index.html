@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>台達電股價預測 App</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    *{box-sizing:border-box;font-family:"Microsoft JhengHei",Arial,sans-serif}
+    body{margin:0;background:#eef3f8;color:#172033}
+    .sidebar{position:fixed;left:0;top:0;bottom:0;width:230px;background:#0f172a;color:white;padding:26px 20px;z-index:20}
+    .logo{font-size:24px;font-weight:900;margin-bottom:6px}.logo span{color:#38bdf8}.sub{color:#94a3b8;font-size:13px;margin-bottom:34px}
+    .menu div{padding:13px 14px;border-radius:14px;margin-bottom:10px;color:#cbd5e1;font-weight:700;cursor:pointer;transition:.2s}.menu div:hover{background:#1e293b;color:white;transform:translateX(4px)}.menu .active{background:#1e293b;color:white;border:1px solid #334155}
+    .main{margin-left:230px;min-height:100vh;padding:26px}
+    .topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px}.topbar h1{margin:0;font-size:30px}.date{background:white;padding:10px 16px;border-radius:999px;color:#64748b;font-weight:700;box-shadow:0 6px 20px rgba(15,23,42,.06)}
+    .hero{background:linear-gradient(135deg,#0f766e,#2563eb);border-radius:28px;color:white;padding:30px;margin-bottom:24px;box-shadow:0 16px 35px rgba(37,99,235,.2)}
+    .hero h2{font-size:34px;margin:0 0 10px}.hero p{margin:0;line-height:1.8;opacity:.92}.badge{display:inline-block;background:rgba(255,255,255,.18);padding:8px 14px;border-radius:999px;font-weight:800;margin-bottom:14px}
+    .kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-bottom:24px}.kpi-card{background:white;border-radius:22px;padding:20px;box-shadow:0 10px 25px rgba(15,23,42,.07);border:1px solid #e5eaf0}.kpi-card span{color:#64748b;font-weight:700;font-size:13px}.kpi-card strong{display:block;font-size:28px;margin-top:8px}.up{color:#16a34a}.down{color:#dc2626}.blue{color:#2563eb}.orange{color:#ea580c}
+    .layout{display:grid;grid-template-columns:1fr .9fr;gap:22px}.card{background:white;border-radius:24px;padding:24px;box-shadow:0 10px 28px rgba(15,23,42,.07);border:1px solid #e5eaf0;margin-bottom:22px}.card h3{margin:0 0 18px;font-size:22px}
+    .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:15px}.field{background:#f8fafc;border:1px solid #e5e7eb;border-radius:18px;padding:15px}label{display:block;font-size:14px;font-weight:900;color:#334155;margin-bottom:8px}input{width:100%;padding:13px;border:1px solid #cbd5e1;border-radius:13px;font-size:16px;outline:none;background:white}input:focus{border-color:#2563eb;box-shadow:0 0 0 4px rgba(37,99,235,.12)}.note{font-size:12px;color:#64748b;margin-top:6px}
+    .btn{width:100%;border:0;background:linear-gradient(135deg,#0f766e,#2563eb);color:white;font-size:18px;font-weight:900;border-radius:18px;padding:17px;margin-top:18px;cursor:pointer;transition:.25s}.btn:hover{transform:translateY(-2px);box-shadow:0 12px 24px rgba(37,99,235,.24)}
+    .result-box{text-align:center;background:#f8fafc;border:1px solid #e5e7eb;border-radius:24px;padding:26px}.result-title{color:#64748b;font-weight:900}.price{font-size:50px;font-weight:1000;color:#0f766e;margin:10px 0}.status{display:inline-block;padding:10px 16px;border-radius:999px;background:#ecfdf5;color:#047857;font-weight:900}.risk{margin-top:18px;padding:16px;border-radius:18px;background:#fff7ed;color:#9a3412;font-weight:800;line-height:1.7}
+    .mini{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}.mini div{background:white;border:1px solid #e5e7eb;border-radius:18px;padding:15px;text-align:center}.mini span{display:block;color:#64748b;font-size:13px;font-weight:800}.mini strong{font-size:24px;color:#111827}
+    table{width:100%;border-collapse:collapse;border-radius:18px;overflow:hidden;font-size:14px}th{background:#f1f5f9;color:#334155;padding:12px}td{padding:12px;border-top:1px solid #e5e7eb;text-align:center}.ai-box{background:#eff6ff;border:1px solid #bfdbfe;color:#1e3a8a;border-radius:20px;padding:18px;line-height:1.8;font-weight:700}.footer{text-align:center;color:#64748b;font-size:13px;margin-top:10px}
+    @media(max-width:1000px){.sidebar{position:static;width:100%;display:block}.main{margin-left:0}.kpi,.layout,.form-grid{grid-template-columns:1fr}.topbar{display:block}.date{display:inline-block;margin-top:12px}.hero h2{font-size:27px}}
+  </style>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="logo">Delta<span>AI</span></div>
+    <div class="sub">台達電 2308 股票預測系統</div>
+    <div class="menu">
+      <div class="active" onclick="showSection('dashboard', this)">📊 預測儀表板</div>
+      <div onclick="showSection('chartSection', this)">📈 股價走勢</div>
+      <div onclick="showSection('aiSection', this)">🤖 AI 分析</div>
+      <div onclick="showSection('riskSection', this)">⚠️ 風險提醒</div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <h1>台達電子工業股份有限公司</h1>
+      <div class="date" id="today"></div>
+    </div>
+
+    <section class="hero" id="dashboard">
+      <div class="badge">Stock Prediction App</div>
+      <h2>台達電股價預測模型</h2>
+      <p>此 App 使用 AI 伺服器需求、月營收成長、EPS 獲利能力、台股大盤走勢與美元匯率影響等 5 項因素，建立加權分數模型，預測台達電可能股價。</p>
+    </section>
+
+    <section class="kpi">
+      <div class="kpi-card"><span>股票代號</span><strong class="blue">2308</strong></div>
+      <div class="kpi-card"><span>產業類別</span><strong>電子零組件</strong></div>
+      <div class="kpi-card"><span>模型類型</span><strong class="orange">加權模型</strong></div>
+      <div class="kpi-card"><span>分析因素</span><strong class="up">5 項</strong></div>
+    </section>
+
+    <div class="layout">
+      <section>
+        <div class="card">
+          <h3>輸入預測資料</h3>
+          <div class="form-grid">
+            <div class="field"><label>目前股價（元）</label><input id="priceInput" type="number" value="2155"><div class="note">例如：2155</div></div>
+            <div class="field"><label>AI 伺服器需求</label><input id="aiInput" type="number" min="0" max="100" value="90"><div class="note">需求越強，分數越高</div></div>
+            <div class="field"><label>月營收成長</label><input id="revenueInput" type="number" min="0" max="100" value="85"><div class="note">營收越好，分數越高</div></div>
+            <div class="field"><label>EPS 獲利能力</label><input id="epsInput" type="number" min="0" max="100" value="80"><div class="note">每股盈餘越高越有利</div></div>
+            <div class="field"><label>台股大盤走勢</label><input id="marketInput" type="number" min="0" max="100" value="70"><div class="note">大盤越強，分數越高</div></div>
+            <div class="field"><label>美元匯率影響</label><input id="exchangeInput" type="number" min="0" max="100" value="65"><div class="note">匯率越有利，分數越高</div></div>
+          </div>
+          <button class="btn" onclick="predictStock()">🚀 開始預測</button>
+        </div>
+
+        <div class="card" id="chartSection">
+          <h3>模擬股價走勢圖</h3>
+          <canvas id="stockChart" height="130"></canvas>
+        </div>
+      </section>
+
+      <section>
+        <div class="card">
+          <h3>預測結果</h3>
+          <div class="result-box">
+            <div class="result-title">預測股價</div>
+            <div class="price" id="predictedPrice">-- 元</div>
+            <div class="status" id="predictionStatus">尚未預測</div>
+            <div class="mini">
+              <div><span>預測分數</span><strong id="scoreText">--</strong></div>
+              <div><span>預估漲跌幅</span><strong id="rateText">--</strong></div>
+            </div>
+            <div class="risk" id="riskSection">請輸入資料並按下預測，系統會產生分析建議。</div>
+          </div>
+        </div>
+
+        <div class="card" id="aiSection">
+          <h3>AI 分析建議</h3>
+          <div class="ai-box" id="aiAdvice">目前尚未產生分析。按下「開始預測」後，系統會根據分數判斷股價方向。</div>
+        </div>
+
+        <div class="card">
+          <h3>因素明細</h3>
+          <table>
+            <thead><tr><th>因素</th><th>權重</th><th>加權分數</th></tr></thead>
+            <tbody id="detailTable"><tr><td colspan="3">尚未預測</td></tr></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <div class="footer">本 App 僅供課堂作業展示與資料分析學習使用，不構成任何投資建議。</div>
+  </main>
+
+  <script>
+    document.getElementById("today").innerText = new Date().toLocaleDateString("zh-TW") + " 更新";
+
+    let chart;
+    function showSection(sectionId, menuItem){
+      document.getElementById(sectionId).scrollIntoView({ behavior: "smooth", block: "start" });
+      document.querySelectorAll(".menu div").forEach(item => item.classList.remove("active"));
+      menuItem.classList.add("active");
+    }
+
+    function cleanScore(id){
+      let v = Number(document.getElementById(id).value);
+      if(isNaN(v)) return 0;
+      if(v < 0) return 0;
+      if(v > 100) return 100;
+      return v;
+    }
+
+    function predictStock(){
+      const currentPrice = Number(document.getElementById("priceInput").value) || 0;
+      const factors = [
+        {name:"AI伺服器需求", score:cleanScore("aiInput"), weight:0.30},
+        {name:"月營收成長", score:cleanScore("revenueInput"), weight:0.25},
+        {name:"EPS獲利能力", score:cleanScore("epsInput"), weight:0.20},
+        {name:"台股大盤走勢", score:cleanScore("marketInput"), weight:0.15},
+        {name:"美元匯率影響", score:cleanScore("exchangeInput"), weight:0.10}
+      ];
+
+      let totalScore = factors.reduce((sum, item) => sum + item.score * item.weight, 0);
+      let rate = 0, status = "", advice = "";
+
+      if(totalScore >= 80){
+        rate = 0.03; status = "強烈看漲";
+        advice = "模型顯示多數因素偏正向，尤其 AI 需求與營收成長表現較強，短期股價預測偏多。";
+      }else if(totalScore >= 65){
+        rate = 0.015; status = "偏多";
+        advice = "模型顯示整體條件偏佳，但仍需觀察大盤與匯率變化，股價可能溫和上升。";
+      }else if(totalScore >= 50){
+        rate = 0; status = "盤整";
+        advice = "模型顯示正負因素大致平衡，股價可能維持震盪，適合持續觀察。";
+      }else if(totalScore >= 35){
+        rate = -0.015; status = "偏空";
+        advice = "模型顯示部分因素轉弱，股價可能承受壓力，需注意營收與大盤走勢。";
+      }else{
+        rate = -0.03; status = "強烈看跌";
+        advice = "模型顯示多項因素不利，股價可能下跌，需提高風險意識。";
+      }
+
+      const predicted = currentPrice * (1 + rate);
+      document.getElementById("predictedPrice").innerText = predicted.toFixed(2) + " 元";
+      document.getElementById("predictionStatus").innerText = status;
+      document.getElementById("scoreText").innerText = totalScore.toFixed(2);
+      document.getElementById("rateText").innerText = (rate * 100).toFixed(1) + "%";
+      document.getElementById("riskSection").innerText = "風險提醒：股價仍會受到突發新聞、國際市場、政策與投資人情緒影響，模型僅供學習參考。";
+      document.getElementById("aiAdvice").innerText = advice;
+
+      const table = document.getElementById("detailTable");
+      table.innerHTML = "";
+      factors.forEach(item => {
+        table.innerHTML += `<tr><td>${item.name}</td><td>${(item.weight*100).toFixed(0)}%</td><td>${(item.score*item.weight).toFixed(2)}</td></tr>`;
+      });
+
+      updateChart(currentPrice, predicted);
+    }
+
+    function updateChart(currentPrice, predictedPrice){
+      const ctx = document.getElementById("stockChart").getContext("2d");
+      const prices = [
+        currentPrice * 0.96,
+        currentPrice * 0.98,
+        currentPrice * 0.975,
+        currentPrice,
+        (currentPrice + predictedPrice) / 2,
+        predictedPrice
+      ];
+      if(chart){ chart.destroy(); }
+      chart = new Chart(ctx, {
+        type: "line",
+        data: {
+          labels: ["前5日","前4日","前3日","前2日","今日","預測"],
+          datasets: [{
+            label: "台達電模擬股價",
+            data: prices,
+            borderWidth: 3,
+            tension: 0.35,
+            fill: true
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: { legend: { display: true } },
+          scales: { y: { beginAtZero: false } }
+        }
+      });
+    }
+
+    updateChart(2155, 2155);
+  </script>
+</body>
+</html>
